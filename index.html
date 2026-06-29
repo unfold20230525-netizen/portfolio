@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UNFOLD | Video Creator / Web Designer / Engineer</title>
+
+<!-- Google Fonts: Share Tech Mono（見出し用） / JetBrains Mono（本文用） -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+<style>
+/* ============================================
+   0. CSS変数定義（LIGHT / DARK）
+============================================ */
+:root{
+  --bg: #ffffff;
+  --bg-soft: #f7f7f7;
+  --text: #111111;
+  --text-dim: #6b6b6b;
+  --line: #d9d9d9;
+  --code-opacity: 0; /* ライトモードでは背景コード非表示 */
+
+  --font-display: 'Share Tech Mono', 'Courier New', monospace;
+  --font-body: 'JetBrains Mono', 'Courier New', monospace;
+
+  --transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[data-theme="dark"]{
+  --bg: #0a0a0a;
+  --bg-soft: #121212;
+  --text: #e8e8e8;
+  --text-dim: #8a8a8a;
+  --line: #2a2a2a;
+  --code-opacity: 0.11;
+}
+
+/* ============================================
+   1. リセット & 共通
+============================================ */
+*{ margin:0; padding:0; box-sizing:border-box; }
+
+html{ scroll-behavior:smooth; }
+
+body{
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-weight: 400;
+  line-height: 1.7;
+  transition: background var(--transition), color var(--transition);
+  overflow-x: hidden;
+  position: relative;
+}
+
+a{ color: inherit; text-decoration:none; }
+ul{ list-style:none; }
+
+.wrap{
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 28px;
+  position: relative;
+  z-index: 1;
+}
+
+section{
+  position: relative;
+  padding: 120px 0;
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+}
+
+/* セクション番号の透かし（巨大な背景テキスト） */
+.section-num{
+  position: absolute;
+  top: 0.4em;
+  right: 0;
+  font-family: var(--font-display);
+  font-size: clamp(120px, 22vw, 320px);
+  line-height: 1;
+  color: var(--text);
+  opacity: 0.035;
+  z-index: 0;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+}
+
+[data-theme="dark"] .section-num{ opacity: 0.05; }
+
+@media (max-width: 700px){
+  .section-num{ font-size: clamp(90px, 30vw, 160px); top: 0.2em; }
+}
+
+.eyebrow{
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.eyebrow::before{
+  content: "";
+  display:inline-block;
+  width: 6px;
+  height: 6px;
+  background: var(--text);
+  border-radius: 50%;
+}
+
+h2.section-title{
+  font-family: var(--font-display);
+  font-size: clamp(28px, 4vw, 42px);
+  letter-spacing: 0.02em;
+  margin-bottom: 56px;
+}
+
+a:focus-visible, button:focus-visible{
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ============================================
+   1b. スクロールIN アニメーション
+============================================ */
+.reveal{
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.7s cubic-bezier(0.25, 0.1, 0.25, 1),
+              transform 0.7s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+.reveal.is-visible{
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* 同じグループ内で少しずつ遅延させて、順番に出てくるように見せる */
+.reveal-delay-1{ transition-delay: 0.08s; }
+.reveal-delay-2{ transition-delay: 0.16s; }
+.reveal-delay-3{ transition-delay: 0.24s; }
+
+@media (prefers-reduced-motion: reduce){
+  .reveal{ opacity: 1; transform: none; transition: none; }
+}
+
+/* ============================================
+   2. ダークモード専用：覗き見コード背景
+============================================ */
+.code-bg{
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: var(--code-opacity);
+  transition: opacity var(--transition);
+  animation: bgGlitch 17s steps(1) infinite;
+}
+
+.code-bg pre{
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 200%;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text);
+  white-space: pre;
+  animation: scrollUp 90s linear infinite;
+}
+
+@keyframes scrollUp{
+  0%   { transform: translateY(0); }
+  100% { transform: translateY(-50%); }
+}
+
+/* 17秒周期のうち、ごく短い瞬間だけ乱れて見えるグリッチ。
+   それ以外の時間は静止（steps(1)でカクッと切り替える）。 */
+@keyframes bgGlitch{
+  0%, 96%   { opacity: var(--code-opacity); filter: none; transform: translateX(0); }
+  96.3%     { opacity: calc(var(--code-opacity) * 2.4); filter: blur(0.3px); transform: translateX(6px); }
+  96.6%     { opacity: calc(var(--code-opacity) * 0.4); filter: none; transform: translateX(-4px); }
+  96.9%     { opacity: calc(var(--code-opacity) * 2.2); filter: blur(0.2px); transform: translateX(3px); }
+  97.2%, 100% { opacity: var(--code-opacity); filter: none; transform: translateX(0); }
+}
+
+[data-theme="light"] .code-bg{ animation: none; }
+
+header, main, footer{ position: relative; z-index: 1; }
+
+/* ============================================
+   2c. イースターエッグ：画面全体の一瞬ノイズ
+============================================ */
+.glitch-overlay{
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(127,127,127,0.12) 0px,
+      rgba(127,127,127,0.12) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  mix-blend-mode: difference;
+}
+
+.glitch-overlay.is-active{
+  opacity: 1;
+  animation: noiseFlash 0.4s steps(2) 1;
+}
+
+@keyframes noiseFlash{
+  0%   { opacity: 0.9; transform: translateX(0); }
+  25%  { opacity: 0.5; transform: translateX(-6px); }
+  50%  { opacity: 0.8; transform: translateX(5px); }
+  75%  { opacity: 0.3; transform: translateX(-3px); }
+  100% { opacity: 0; transform: translateX(0); }
+}
+
+/* ============================================
+   2d. 隠しコマンド：落書きモード
+   VIDEO→ENGINEER→WEB→VIDEO の順タップで起動
+============================================ */
+.scribble-canvas{
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 9998;
+  pointer-events: none; /* ロックモード中のみJS側でautoに切り替える */
+  display: none;
+}
+
+body.is-locked .scribble-canvas{
+  display: block;
+  pointer-events: auto;
+}
+
+/* ロックモード中はリンクの見た目操作（カーソル・ホバー）を抑制 */
+body.is-locked a,
+body.is-locked button:not(.logo-hit){
+  pointer-events: none;
+}
+
+/* ロゴだけはロック中も常にクリック可能にする（解除トリガー） */
+body.is-locked .logo{
+  pointer-events: auto;
+  position: relative;
+  z-index: 10000;
+}
+
+.lock-indicator{
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  z-index: 10000;
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  text-align: center;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 14px 22px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.lock-indicator.is-visible{
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.lock-indicator-sub{
+  display: block;
+  margin-top: 4px;
+  color: var(--text-dim);
+  font-size: 10px;
+}
+
+/* ============================================
+   3. ヘッダー / テーマトグル
+============================================ */
+header{
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24px 28px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  transition: background var(--transition), border-color var(--transition);
+}
+
+.logo{
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 0.05em;
+}
+.logo span{ color: var(--text-dim); }
+
+.theme-switch{
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: var(--text-dim);
+}
+
+.toggle-btn{
+  position: relative;
+  width: 52px;
+  height: 26px;
+  border-radius: 14px;
+  background: var(--text);
+  border: 1px solid var(--text);
+  transition: background var(--transition);
+  padding: 0;
+  cursor: pointer; /* カスタムカーソル非対応環境向けフォールバック */
+}
+
+.toggle-btn::after{
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--bg);
+  transition: transform var(--transition);
+}
+
+[data-theme="dark"] .toggle-btn::after{
+  transform: translateX(24px);
+}
+
+.label-light, .label-dark{ transition: color var(--transition); }
+[data-theme="light"] .label-light{ color: var(--text); }
+[data-theme="dark"] .label-dark{ color: var(--text); }
+
+/* ============================================
+   4. Hero
+============================================ */
+.hero{
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: 80px;
+  border-bottom: 1px solid var(--line);
+}
+
+.hero-tag{
+  font-family: var(--font-display);
+  font-size: 13px;
+  color: var(--text-dim);
+  letter-spacing: 0.08em;
+  margin-bottom: 20px;
+}
+
+.hero-title{
+  font-family: var(--font-display);
+  font-size: clamp(32px, 7vw, 76px);
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  min-height: 2.4em;
+}
+
+.hero-title .cursor{
+  display: inline-block;
+  width: 0.5em;
+  background: var(--text);
+  animation: blink 1s step-end infinite;
+  margin-left: 2px;
+}
+@keyframes blink{ 50%{ opacity: 0; } }
+
+.hero-desc{
+  margin-top: 28px;
+  max-width: 520px;
+  color: var(--text-dim);
+  font-size: 15px;
+}
+
+.role-cards{
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 64px;
+}
+
+.role-card{
+  border: 1px solid var(--line);
+  padding: 24px 20px;
+  transition: border-color var(--transition), background var(--transition);
+}
+
+.role-card:hover{
+  background: var(--bg-soft);
+  border-color: var(--text);
+}
+
+.role-card .num{
+  font-family: var(--font-display);
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-bottom: 14px;
+}
+
+.role-card .role-name{
+  font-family: var(--font-display);
+  font-size: 18px;
+  letter-spacing: 0.04em;
+}
+
+.role-card .role-sub{
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-top: 8px;
+}
+
+@media (max-width: 700px){
+  .role-cards{ grid-template-columns: 1fr; }
+}
+
+/* ============================================
+   5. About
+============================================ */
+.about-grid{
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 64px;
+}
+
+.about-photo{
+  width: 100%;
+  aspect-ratio: 4/5;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 12px;
+  color: var(--text-dim);
+  text-align: center;
+  padding: 20px;
+}
+
+.about-text p{
+  margin-bottom: 20px;
+  font-size: 15px;
+}
+
+.about-text strong{ font-weight: 700; }
+
+.skill-list{
+  margin-top: 32px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.skill-item{
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.skill-item b{
+  display:block;
+  font-size: 14px;
+  color: var(--text);
+  margin-bottom: 4px;
+  font-weight: 400;
+}
+
+@media (max-width: 800px){
+  .about-grid{ grid-template-columns: 1fr; }
+  .skill-list{ grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ============================================
+   6. Works
+============================================ */
+.works-group{ margin-bottom: 64px; }
+.works-group:last-child{ margin-bottom: 0; }
+
+.works-group-label{
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  color: var(--text-dim);
+  margin-bottom: 18px;
+}
+
+.works-grid{
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+
+.work-card{
+  background: var(--bg);
+  padding: 0 0 36px;
+  transition: background var(--transition);
+  display: flex;
+  flex-direction: column;
+  min-height: 220px;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer; /* カスタムカーソル非対応環境向けフォールバック */
+}
+
+.work-thumb{
+  width: 100%;
+  aspect-ratio: 16/9;
+  overflow: hidden;
+  background: var(--bg-soft);
+  margin-bottom: 24px;
+  position: relative;
+}
+
+.work-thumb img{
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: grayscale(1) contrast(1.05);
+  transition: filter 0.5s ease, transform 0.5s ease;
+}
+
+.work-card:hover .work-thumb img{
+  filter: grayscale(0) contrast(1.02);
+  transform: scale(1.03);
+}
+
+.work-thumb.is-placeholder{
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+  border-bottom: 1px solid var(--line);
+}
+
+.work-card > .work-tags,
+.work-card > .work-title,
+.work-card > .work-desc,
+.work-card > .work-link{
+  padding-left: 32px;
+  padding-right: 32px;
+}
+
+.work-card > .work-tags{ padding-top: 0; }
+
+/* リンクが無いカード（COMING SOON）はクリック不可の見た目に */
+.work-card.is-disabled{
+  cursor: default;
+  opacity: 0.55;
+}
+
+.work-card:hover{ background: var(--bg-soft); }
+.work-card.is-disabled:hover{ background: var(--bg); }
+
+.work-tags{
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+  margin-top: 24px;
+}
+
+.work-thumb + .work-tags{ margin-top: 0; }
+
+.work-tag{
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  color: var(--text-dim);
+}
+
+.work-title{
+  font-family: var(--font-display);
+  font-size: 19px;
+  margin-bottom: 12px;
+  letter-spacing: 0.01em;
+}
+
+.work-desc{
+  font-size: 13px;
+  color: var(--text-dim);
+  flex-grow: 1;
+}
+
+.work-link{
+  margin-top: 20px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  border-bottom: 1px solid var(--text);
+  padding-bottom: 2px;
+  align-self: flex-start;
+}
+
+.work-card.is-disabled .work-link{
+  border-bottom-color: var(--text-dim);
+  color: var(--text-dim);
+}
+
+@media (max-width: 600px){
+  .works-grid{ grid-template-columns: 1fr; }
+}
+
+/* ============================================
+   7. Contact
+============================================ */
+.contact{ padding-bottom: 160px; }
+
+.contact-title{
+  font-family: var(--font-display);
+  font-size: clamp(26px, 5vw, 40px);
+  margin-bottom: 40px;
+}
+
+.contact-links{
+  display: flex;
+  flex-direction: column;
+}
+
+.contact-link{
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 22px 0;
+  border-top: 1px solid var(--line);
+  font-family: var(--font-display);
+  font-size: 16px;
+  transition: opacity var(--transition);
+}
+
+.contact-link:last-child{ border-bottom: 1px solid var(--line); }
+.contact-link:hover{ opacity: 0.5; }
+.contact-link .arrow{ color: var(--text-dim); }
+
+footer{
+  padding: 28px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 11px;
+  color: var(--text-dim);
+  letter-spacing: 0.05em;
+}
+
+/* ============================================
+   8. カスタムカーソル（マウス操作環境限定）
+   ※ CSSの最後に置くことで、他の cursor 指定との
+     詳細度の競合を確実に避ける
+============================================ */
+@media (hover: hover) and (pointer: fine){
+  /* 十字線カーソル：外側を白の太線、内側を黒の細線で重ねて二重線にする */
+  *{
+    cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26"><g stroke-linecap="square"><line x1="13" y1="2" x2="13" y2="24" stroke="%23ffffff" stroke-width="3.6"/><line x1="2" y1="13" x2="24" y2="13" stroke="%23ffffff" stroke-width="3.6"/><line x1="13" y1="2" x2="13" y2="24" stroke="%23111111" stroke-width="1.6"/><line x1="2" y1="13" x2="24" y2="13" stroke="%23111111" stroke-width="1.6"/></g></svg>') 13 13, auto;
+  }
+
+  [data-theme="dark"] *{
+    cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26"><g stroke-linecap="square"><line x1="13" y1="2" x2="13" y2="24" stroke="%23111111" stroke-width="3.6"/><line x1="2" y1="13" x2="24" y2="13" stroke="%23111111" stroke-width="3.6"/><line x1="13" y1="2" x2="13" y2="24" stroke="%23ffffff" stroke-width="1.6"/><line x1="2" y1="13" x2="24" y2="13" stroke="%23ffffff" stroke-width="1.6"/></g></svg>') 13 13, auto;
+  }
+
+  /* ブラケット風カーソル（リンク・ボタン上）：同じく二重線化 */
+  a, button, .toggle-btn, .work-card{
+    cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><g stroke-linecap="square" fill="none"><path d="M2 2 L2 9 M2 2 L9 2" stroke="%23ffffff" stroke-width="3.6"/><path d="M26 2 L26 9 M26 2 L19 2" stroke="%23ffffff" stroke-width="3.6"/><path d="M2 26 L2 19 M2 26 L9 26" stroke="%23ffffff" stroke-width="3.6"/><path d="M26 26 L26 19 M26 26 L19 26" stroke="%23ffffff" stroke-width="3.6"/><path d="M2 2 L2 9 M2 2 L9 2" stroke="%23111111" stroke-width="1.6"/><path d="M26 2 L26 9 M26 2 L19 2" stroke="%23111111" stroke-width="1.6"/><path d="M2 26 L2 19 M2 26 L9 26" stroke="%23111111" stroke-width="1.6"/><path d="M26 26 L26 19 M26 26 L19 26" stroke="%23111111" stroke-width="1.6"/></g></svg>') 14 14, pointer;
+  }
+
+  [data-theme="dark"] a,
+  [data-theme="dark"] button,
+  [data-theme="dark"] .toggle-btn,
+  [data-theme="dark"] .work-card{
+    cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><g stroke-linecap="square" fill="none"><path d="M2 2 L2 9 M2 2 L9 2" stroke="%23111111" stroke-width="3.6"/><path d="M26 2 L26 9 M26 2 L19 2" stroke="%23111111" stroke-width="3.6"/><path d="M2 26 L2 19 M2 26 L9 26" stroke="%23111111" stroke-width="3.6"/><path d="M26 26 L26 19 M26 26 L19 26" stroke="%23111111" stroke-width="3.6"/><path d="M2 2 L2 9 M2 2 L9 2" stroke="%23ffffff" stroke-width="1.6"/><path d="M26 2 L26 9 M26 2 L19 2" stroke="%23ffffff" stroke-width="1.6"/><path d="M2 26 L2 19 M2 26 L9 26" stroke="%23ffffff" stroke-width="1.6"/><path d="M26 26 L26 19 M26 26 L19 26" stroke="%23ffffff" stroke-width="1.6"/></g></svg>') 14 14, pointer;
+  }
+
+  [data-theme="dark"] .work-card.is-disabled{
+    cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26"><g stroke-linecap="square"><line x1="13" y1="2" x2="13" y2="24" stroke="%23111111" stroke-width="3.6"/><line x1="2" y1="13" x2="24" y2="13" stroke="%23111111" stroke-width="3.6"/><line x1="13" y1="2" x2="13" y2="24" stroke="%23ffffff" stroke-width="1.6"/><line x1="2" y1="13" x2="24" y2="13" stroke="%23ffffff" stroke-width="1.6"/></g></svg>') 13 13, default;
+  }
+
+  .work-card.is-disabled{ cursor: default; }
+}
+</style>
+</head>
+
+<body data-theme="light">
+
+<!-- ダークモード時のみ見える背景コード装飾（aria-hiddenで読み上げから除外） -->
+<div class="code-bg" aria-hidden="true"><pre id="codeBgText"></pre></div>
+<div class="glitch-overlay" id="glitchOverlay" aria-hidden="true"></div>
+<canvas id="scribbleCanvas" class="scribble-canvas" aria-hidden="true"></canvas>
+<div class="lock-indicator" id="lockIndicator" aria-hidden="true">
+  <span>$ mode: scribble</span>
+  <span class="lock-indicator-sub">tap the logo to exit</span>
+</div>
+
+<header>
+  <div class="logo">UNFOLD<span>_</span></div>
+  <div class="theme-switch">
+    <span class="label-light">LIGHT</span>
+    <button class="toggle-btn" id="themeToggle" aria-label="ライト/ダークモード切り替え" aria-pressed="false"></button>
+    <span class="label-dark">DARK</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- ============ HERO ============ -->
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-tag">$ whoami</div>
+      <h1 class="hero-title" id="typingTitle" aria-label="CREATE, CODE, AND PLAY."></h1>
+      <p class="hero-desc">
+        動画制作・Webデザイン・エンジニアリングを横断しながら、
+        福島を拠点に「作りたいものは自分で作る」をモットーに活動しています。
+      </p>
+
+      <div class="role-cards">
+        <div class="role-card" data-role="video">
+          <div class="num">001</div>
+          <div class="role-name">VIDEO</div>
+          <div class="role-sub">撮影 / 編集 / モーション</div>
+        </div>
+        <div class="role-card" data-role="web">
+          <div class="num">002</div>
+          <div class="role-name">WEB</div>
+          <div class="role-sub">デザイン / コーディング</div>
+        </div>
+        <div class="role-card" data-role="engineer">
+          <div class="num">003</div>
+          <div class="role-name">ENGINEER</div>
+          <div class="role-sub">自動化 / システム開発</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ABOUT ============ -->
+  <section id="about">
+    <div class="section-num" aria-hidden="true">01</div>
+    <div class="wrap">
+      <div class="eyebrow">&gt; about</div>
+      <h2 class="section-title">PROFILE</h2>
+
+      <div class="about-grid">
+        <div class="about-photo">PROFILE PHOTO<br>(画像をここに差し替えてください)</div>
+
+        <div class="about-text">
+          <p>
+            <strong>UNFOLD</strong>として、映像制作・Web制作・業務システム開発を一手に行っています。
+            企画から撮影・編集までを担う映像クリエイターとしての視点と、
+            実際に手を動かして仕組みを作るエンジニアとしての視点を両方持っていることが強みです。
+          </p>
+          <p>
+            これまでに店舗・企業のWebサイト制作、業務効率化のための勤怠管理システム開発、
+            プログラミングスクールの運営・教材制作などを行ってきました。
+            「アイデアを形にするまでの距離が近い」のが、自分が提供できる価値だと考えています。
+          </p>
+
+          <div class="skill-list">
+            <div class="skill-item"><b>Video</b>企画 / 撮影 / 編集 / モーショングラフィックス</div>
+            <div class="skill-item"><b>Web</b>UI/UXデザイン / コーディング / CMS構築</div>
+            <div class="skill-item"><b>Engineer</b>業務自動化 / システム開発 / API連携</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ WORKS ============ -->
+  <section id="works">
+    <div class="section-num" aria-hidden="true">02</div>
+    <div class="wrap">
+      <div class="eyebrow">&gt; works</div>
+      <h2 class="section-title">SELECTED WORKS</h2>
+
+      <!-- ---- VIDEO ---- -->
+      <div class="works-group">
+        <div class="works-group-label">$ ls ./video</div>
+        <div class="works-grid">
+
+          <a class="work-card" href="https://youtu.be/UvSRhpHJsmQ" target="_blank" rel="noopener">
+            <div class="work-thumb is-placeholder">SCREENSHOT</div>
+            <div class="work-tags"><span class="work-tag">VIDEO</span></div>
+            <div class="work-title">ilion</div>
+            <div class="work-desc">
+              新車・中古車販売を行う株式会社ilion様のHP映像を制作。
+              トップ画面では高級外車・マクラーレンの映像で世界観を提示しつつ、
+              店内や販売車の親しみやすい映像へとつなげる構成。
+            </div>
+            <div class="work-link">WATCH ON YOUTUBE →</div>
+          </a>
+
+          <a class="work-card" href="https://youtu.be/1KkUOU6TeGw" target="_blank" rel="noopener">
+            <div class="work-thumb is-placeholder">SCREENSHOT</div>
+            <div class="work-tags"><span class="work-tag">VIDEO</span></div>
+            <div class="work-title">MU HAIR CREATIVE SALON</div>
+            <div class="work-desc">
+              美容室のプロモーションビデオ。ブランドサイトと世界観を揃えた
+              ダーク×ゴールドのトーンで制作。
+            </div>
+            <div class="work-link">WATCH ON YOUTUBE →</div>
+          </a>
+
+          <a class="work-card" href="https://youtu.be/aI5w--iIW-g" target="_blank" rel="noopener">
+            <div class="work-thumb is-placeholder">SCREENSHOT</div>
+            <div class="work-tags"><span class="work-tag">VIDEO</span></div>
+            <div class="work-title">せせらぎ小町「kawachiii!!!」</div>
+            <div class="work-desc">
+              ミュージックビデオの制作。楽曲の世界観に合わせた
+              ストーリーテリングと編集を担当。
+            </div>
+            <div class="work-link">WATCH ON YOUTUBE →</div>
+          </a>
+
+          <a class="work-card" href="https://youtu.be/RXdq_JyWMXE" target="_blank" rel="noopener">
+            <div class="work-thumb is-placeholder">SCREENSHOT</div>
+            <div class="work-tags"><span class="work-tag">VIDEO</span></div>
+            <div class="work-title">ちょこっと内覧</div>
+            <div class="work-desc">
+              YouTubeチャンネル「ちょこっと内覧」向けの映像制作の一つ。
+            </div>
+            <div class="work-link">WATCH ON YOUTUBE →</div>
+          </a>
+
+          <a class="work-card" href="https://youtu.be/nd2SuJgrc1s" target="_blank" rel="noopener">
+            <div class="work-thumb is-placeholder">SCREENSHOT</div>
+            <div class="work-tags"><span class="work-tag">VIDEO</span></div>
+            <div class="work-title">おごちゃん</div>
+            <div class="work-desc">
+              YouTubeチャンネル「おごちゃん」向けの映像制作。
+            </div>
+            <div class="work-link">WATCH ON YOUTUBE →</div>
+          </a>
+
+        </div>
+      </div>
+
+      <!-- ---- WEB ---- -->
+      <div class="works-group">
+        <div class="works-group-label">$ ls ./web</div>
+        <div class="works-grid">
+
+          <a class="work-card" href="https://unfold20230525-netizen.github.io/mu-salon-hp/" target="_blank" rel="noopener">
+            <div class="work-thumb is-placeholder">SCREENSHOT</div>
+            <div class="work-tags"><span class="work-tag">WEB</span></div>
+            <div class="work-title">MU HAIR CREATIVE SALON</div>
+            <div class="work-desc">
+              美容室のブランドサイト。ダーク×ゴールドの高級感あるデザインで、
+              フルスクリーン動画ヒーローを採用。GitHub Pagesで構築。
+            </div>
+            <div class="work-link">VIEW SITE →</div>
+          </a>
+
+          <a class="work-card" href="https://www.ilion650.net/" target="_blank" rel="noopener">
+            <div class="work-thumb is-placeholder">SCREENSHOT</div>
+            <div class="work-tags"><span class="work-tag">WEB</span></div>
+            <div class="work-title">ilion</div>
+            <div class="work-desc">
+              新車・中古車販売を行う株式会社ilion様のコーポレートサイト。
+            </div>
+            <div class="work-link">VIEW SITE →</div>
+          </a>
+
+          <a class="work-card" href="https://unfold-programming-school.pages.dev" target="_blank" rel="noopener">
+            <div class="work-thumb is-placeholder">SCREENSHOT</div>
+            <div class="work-tags"><span class="work-tag">WEB</span><span class="work-tag">EDU</span></div>
+            <div class="work-title">UNFOLD プログラミングスクール</div>
+            <div class="work-desc">
+              AI駆動開発（AIDD）を学ぶプログラミングスクールのLP。
+              カリキュラム設計から実装、Cloudflare Pagesでの自動デプロイまで担当。
+            </div>
+            <div class="work-link">VIEW SITE →</div>
+          </a>
+
+          <div class="work-card is-disabled">
+            <div class="work-thumb is-placeholder">SCREENSHOT</div>
+            <div class="work-desc">
+              映像制作会社のコーポレートサイト。黒×ゴールドのシネマティックな
+              デザインで、ブランドの世界観を表現。
+            </div>
+            <div class="work-link">COMING SOON</div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CONTACT ============ -->
+  <section id="contact" class="contact">
+    <div class="section-num" aria-hidden="true">03</div>
+    <div class="wrap">
+      <div class="eyebrow">&gt; contact</div>
+      <h2 class="contact-title">LET'S TALK.</h2>
+
+      <div class="contact-links">
+        <a href="mailto:your-email@example.com" class="contact-link">
+          <span>EMAIL</span><span class="arrow">→</span>
+        </a>
+        <a href="#" target="_blank" rel="noopener" class="contact-link">
+          <span>X (TWITTER)</span><span class="arrow">→</span>
+        </a>
+        <a href="#" target="_blank" rel="noopener" class="contact-link">
+          <span>INSTAGRAM</span><span class="arrow">→</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>© 2026 UNFOLD. ALL RIGHTS RESERVED.</footer>
+
+<script>
+/* ============================================
+   1. テーマ切り替え（LIGHT / DARK）
+============================================ */
+var body = document.body;
+var themeToggle = document.getElementById('themeToggle');
+
+function setTheme(theme){
+  body.setAttribute('data-theme', theme);
+  themeToggle.setAttribute('aria-pressed', theme === 'dark');
+}
+
+themeToggle.addEventListener('click', function(){
+  var current = body.getAttribute('data-theme');
+  setTheme(current === 'light' ? 'dark' : 'light');
+});
+
+/* ============================================
+   2. バグ風タイピング演出
+   ランダムな記号が一瞬混ざってから正しい文字になる
+============================================ */
+var titleEl = document.getElementById('typingTitle');
+var fullText = "CREATE, CODE, AND PLAY.";
+var glitchChars = "_#@$%&*+=<>/\\";
+var charIndex = 0;
+
+function typeNextChar(){
+  if (charIndex >= fullText.length){
+    var cursor = document.createElement('span');
+    cursor.className = 'cursor';
+    cursor.innerHTML = '&nbsp;';
+    titleEl.appendChild(cursor);
+    return;
+  }
+
+  var targetChar = fullText[charIndex];
+  var span = document.createElement('span');
+  titleEl.appendChild(span);
+
+  if (targetChar === ' '){
+    span.textContent = ' ';
+    charIndex++;
+    setTimeout(typeNextChar, 40);
+    return;
+  }
+
+  var glitchCount = 0;
+  var maxGlitch = 2;
+  var glitchInterval = setInterval(function(){
+    if (glitchCount < maxGlitch){
+      span.textContent = glitchChars[Math.floor(Math.random() * glitchChars.length)];
+      glitchCount++;
+    } else {
+      clearInterval(glitchInterval);
+      span.textContent = targetChar;
+      charIndex++;
+      setTimeout(typeNextChar, 55);
+    }
+  }, 35);
+}
+
+window.addEventListener('DOMContentLoaded', function(){
+  setTimeout(typeNextChar, 300);
+});
+
+/* ============================================
+   2b. 見出しホバーで一瞬グリッチ（汎用関数）
+   英数字テキストのみを対象に、ホバーごとに
+   1文字あたり短時間だけ記号化→元の文字に戻す
+============================================ */
+function glitchOnce(el, originalText){
+  if (el.dataset.glitching === '1') return; // 連続発火防止
+  el.dataset.glitching = '1';
+
+  var chars = originalText.split('');
+  var spans = chars.map(function(ch){
+    var s = document.createElement('span');
+    s.textContent = ch;
+    return s;
+  });
+
+  el.innerHTML = '';
+  spans.forEach(function(s){ el.appendChild(s); });
+
+  var pending = spans.length;
+
+  spans.forEach(function(span, idx){
+    var original = chars[idx];
+    if (original === ' '){
+      pending--;
+      if (pending === 0) el.dataset.glitching = '0';
+      return;
+    }
+    var ticks = 0;
+    var maxTicks = 2 + Math.floor(Math.random() * 2); // 2〜3回チラつかせる
+    var delay = idx * 18; // 左から右へ少しずらして発火
+
+    setTimeout(function(){
+      var interval = setInterval(function(){
+        if (ticks < maxTicks){
+          span.textContent = glitchChars[Math.floor(Math.random() * glitchChars.length)];
+          ticks++;
+        } else {
+          clearInterval(interval);
+          span.textContent = original;
+          pending--;
+          if (pending === 0) el.dataset.glitching = '0';
+        }
+      }, 35);
+    }, delay);
+  });
+}
+
+document.querySelectorAll('.section-title, .contact-title').forEach(function(el){
+  var original = el.textContent;
+  el.addEventListener('mouseenter', function(){ glitchOnce(el, original); });
+});
+
+// ロゴは "UNFOLD" の部分だけグリッチ対象にする（末尾の "_" カーソルは対象外）
+var logoEl = document.querySelector('.logo');
+if (logoEl){
+  var logoTextNode = logoEl.firstChild; // "UNFOLD" のテキストノード
+  if (logoTextNode && logoTextNode.nodeType === Node.TEXT_NODE){
+    var logoOriginal = logoTextNode.textContent;
+    var logoWrap = document.createElement('span');
+    logoWrap.textContent = logoOriginal;
+    logoEl.replaceChild(logoWrap, logoTextNode);
+
+    logoEl.addEventListener('mouseenter', function(){ glitchOnce(logoWrap, logoOriginal); });
+  }
+}
+
+/* ============================================
+   3. ダークモード背景：覗き見コードのループスクロール
+============================================ */
+var codeSnippet = [
+'<!DOCTYPE html>',
+'<html lang="ja">',
+'<head>',
+'  <meta charset="UTF-8">',
+'  <title>UNFOLD</title>',
+'  <link rel="stylesheet" href="style.css">',
+'</head>',
+'<body data-theme="dark">',
+'  <header class="site-header">',
+'    <div class="logo">UNFOLD</div>',
+'    <nav class="main-nav">',
+'      <a href="#about">About</a>',
+'      <a href="#works">Works</a>',
+'      <a href="#contact">Contact</a>',
+'    </nav>',
+'  </header>',
+'',
+'  <section class="hero">',
+'    <h1 class="hero-title">CREATE, CODE, AND PLAY.</h1>',
+'    <p class="hero-desc">video / web / engineer</p>',
+'  </section>',
+'</body>',
+'</html>',
+'',
+'.hero {',
+'  display: flex;',
+'  flex-direction: column;',
+'  justify-content: center;',
+'  min-height: 100vh;',
+'}',
+'.hero-title {',
+"  font-family: 'Share Tech Mono', monospace;",
+'  font-size: clamp(32px, 7vw, 76px);',
+'  letter-spacing: 0.01em;',
+'}',
+'@keyframes blink {',
+'  50% { opacity: 0; }',
+'}',
+'',
+'function initTheme() {',
+"  var saved = localStorage.getItem('theme');",
+"  document.body.dataset.theme = saved || 'light';",
+'}',
+"document.addEventListener('DOMContentLoaded', initTheme);",
+''
+].join('\n');
+
+var codeBgEl = document.getElementById('codeBgText');
+codeBgEl.textContent = codeSnippet + '\n' + codeSnippet + '\n' + codeSnippet;
+
+/* ============================================
+   4. スクロールIN アニメーション
+   対象要素に自動でreveal用クラスを付与し、
+   画面に入ったタイミングでフェード+スライドインさせる
+============================================ */
+(function(){
+  // セクション見出し（eyebrow + section-title）をまとめて1グループとして扱う
+  document.querySelectorAll('.eyebrow').forEach(function(eyebrow){
+    eyebrow.classList.add('reveal');
+    var titleEl = eyebrow.nextElementSibling;
+    if (titleEl && (titleEl.classList.contains('section-title') || titleEl.classList.contains('contact-title'))){
+      titleEl.classList.add('reveal', 'reveal-delay-1');
+    }
+  });
+
+  // Aboutセクションの写真とテキストブロック
+  var aboutPhoto = document.querySelector('.about-photo');
+  var aboutText = document.querySelector('.about-text');
+  if (aboutPhoto) aboutPhoto.classList.add('reveal');
+  if (aboutText) aboutText.classList.add('reveal', 'reveal-delay-1');
+
+  // Worksのグループラベルと各カード（カードは縦位置に応じて少しずつ遅延）
+  document.querySelectorAll('.works-group-label').forEach(function(label){
+    label.classList.add('reveal');
+  });
+  document.querySelectorAll('.work-card').forEach(function(card, i){
+    card.classList.add('reveal', 'reveal-delay-' + ((i % 3) + 1));
+  });
+
+  // Contactのリンク一覧
+  var contactLinks = document.querySelector('.contact-links');
+  if (contactLinks) contactLinks.classList.add('reveal');
+
+  // IntersectionObserverで画面内に入ったら is-visible を付与（一度表示したら監視終了）
+  var revealTargets = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window){
+    var observer = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if (entry.isIntersecting){
+          entry.target.classList.add('is-visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
+
+    revealTargets.forEach(function(el){ observer.observe(el); });
+  } else {
+    // 古いブラウザ向けフォールバック：最初から表示
+    revealTargets.forEach(function(el){ el.classList.add('is-visible'); });
+  }
+})();
+
+/* ============================================
+   5. イースターエッグ：ロゴを短時間内に5回クリック
+   すると画面全体に一瞬ノイズが走る
+============================================ */
+(function(){
+  var logo = document.querySelector('.logo');
+  var overlay = document.getElementById('glitchOverlay');
+  if (!logo || !overlay) return;
+
+  var clickCount = 0;
+  var resetTimer = null;
+  var REQUIRED_CLICKS = 5;
+  var RESET_MS = 1200; // この間隔以上クリックが空いたらカウントをリセット
+
+  logo.addEventListener('click', function(){
+    // 落書きモード中はロゴクリックを解除専用にし、5回カウントには使わない
+    if (document.body.classList.contains('is-locked')) return;
+
+    clickCount++;
+
+    if (resetTimer) clearTimeout(resetTimer);
+    resetTimer = setTimeout(function(){ clickCount = 0; }, RESET_MS);
+
+    if (clickCount >= REQUIRED_CLICKS){
+      clickCount = 0;
+      if (resetTimer) clearTimeout(resetTimer);
+
+      // 連打防止：すでにアニメーション中なら再発火しない
+      if (overlay.classList.contains('is-active')) return;
+
+      overlay.classList.add('is-active');
+      // アニメーション終了後（CSS側は0.4s）に確実にクラスを外す
+      setTimeout(function(){
+        overlay.classList.remove('is-active');
+      }, 450);
+    }
+  });
+})();
+
+/* ============================================
+   6. 隠しコマンド：VIDEO → ENGINEER → WEB → VIDEO
+   を1秒以内に連続タップすると「落書きモード」が起動。
+   ・全リンクが一時的に無効化される
+   ・画面を1秒間押し続けると、なぞった軌跡が線として残る
+   ・左上のロゴをタップすると解除（落書きも消える）
+============================================ */
+(function(){
+  var roleCards = document.querySelectorAll('.role-card');
+  var logo = document.querySelector('.logo');
+  var canvas = document.getElementById('scribbleCanvas');
+  var indicator = document.getElementById('lockIndicator');
+  if (!roleCards.length || !logo || !canvas || !indicator) return;
+
+  var SEQUENCE = ['video', 'engineer', 'web', 'video'];
+  var TAP_TIMEOUT_MS = 1000; // タップ間隔が1秒を超えたら入力をリセット
+  var HOLD_MS = 1000;        // 押し続けて落書きモードに入るまでの時間
+
+  var inputBuffer = [];
+  var sequenceResetTimer = null;
+
+  roleCards.forEach(function(card){
+    card.addEventListener('click', function(){
+      if (document.body.classList.contains('is-locked')) return; // ロック中は判定しない
+
+      var role = card.dataset.role;
+      inputBuffer.push(role);
+
+      if (sequenceResetTimer) clearTimeout(sequenceResetTimer);
+      sequenceResetTimer = setTimeout(function(){ inputBuffer = []; }, TAP_TIMEOUT_MS);
+
+      // 直近の入力がSEQUENCEと一致するかチェック（末尾から比較）
+      var recent = inputBuffer.slice(-SEQUENCE.length);
+      if (recent.length === SEQUENCE.length && recent.every(function(v, i){ return v === SEQUENCE[i]; })){
+        inputBuffer = [];
+        if (sequenceResetTimer) clearTimeout(sequenceResetTimer);
+        enterLockMode();
+      }
+    });
+  });
+
+  /* ---- 落書き用キャンバスのセットアップ ---- */
+  var ctx = canvas.getContext('2d');
+  var drawing = false;
+  var lastX = 0, lastY = 0;
+
+  function resizeCanvas(){
+    canvas.width = window.innerWidth * window.devicePixelRatio;
+    canvas.height = window.innerHeight * window.devicePixelRatio;
+    canvas.style.width = window.innerWidth + 'px';
+    canvas.style.height = window.innerHeight + 'px';
+    ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+  }
+
+  function getStrokeColor(){
+    var theme = document.body.getAttribute('data-theme');
+    return theme === 'dark' ? '#e8e8e8' : '#111111';
+  }
+
+  function startDraw(x, y){
+    drawing = true;
+    lastX = x; lastY = y;
+  }
+
+  function moveDraw(x, y){
+    if (!drawing) return;
+    ctx.strokeStyle = getStrokeColor();
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(lastX, lastY);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    lastX = x; lastY = y;
+  }
+
+  function endDraw(){
+    drawing = false;
+  }
+
+  /* ---- ポインターイベントで描画（タッチ・マウス両対応） ---- */
+  // ロックモード中はキャンバスへのタッチ・クリックは常に拾うが、
+  // 実際に線を描き始めるのは「押し続けて HOLD_MS 経過した後」にする。
+  var holdTimer = null;
+  var canDraw = false; // HOLD_MS経過後にtrueになる
+
+  canvas.addEventListener('pointerdown', function(e){
+    var x = e.clientX, y = e.clientY;
+    canDraw = false;
+
+    if (holdTimer) clearTimeout(holdTimer);
+    holdTimer = setTimeout(function(){
+      canDraw = true;
+      startDraw(x, y); // 1秒経過した時点から描き始める
+    }, HOLD_MS);
+  });
+
+  canvas.addEventListener('pointermove', function(e){
+    if (canDraw) moveDraw(e.clientX, e.clientY);
+  });
+
+  function cancelHold(){
+    if (holdTimer) clearTimeout(holdTimer);
+    endDraw();
+    canDraw = false;
+  }
+  canvas.addEventListener('pointerup', cancelHold);
+  canvas.addEventListener('pointerleave', cancelHold);
+
+  window.addEventListener('resize', function(){
+    if (document.body.classList.contains('is-locked')) resizeCanvas();
+  });
+
+  function enterLockMode(){
+    resizeCanvas();
+    document.body.classList.add('is-locked');
+    indicator.classList.add('is-visible');
+  }
+
+  function exitLockMode(){
+    document.body.classList.remove('is-locked');
+    indicator.classList.remove('is-visible');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawing = false;
+    canDraw = false;
+    if (holdTimer) clearTimeout(holdTimer);
+  }
+
+  logo.addEventListener('click', function(){
+    if (document.body.classList.contains('is-locked')){
+      exitLockMode();
+    }
+  });
+})();
+</script>
+
+</body>
+</html>
