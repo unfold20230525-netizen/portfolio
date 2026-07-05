@@ -246,11 +246,21 @@ header, main, footer{ position: relative; z-index: 1; }
   z-index: 9998;
   pointer-events: none; /* ロックモード中のみJS側でautoに切り替える */
   display: none;
+  touch-action: none; /* 描画中にブラウザ標準のスクロール・ズーム操作を発生させない */
 }
 
 body.is-locked .scribble-canvas{
   display: block;
   pointer-events: auto;
+}
+
+/* ロックモード中は画面そのものの動き（スクロール）を止め、
+   落書き操作だけに専念できるようにする */
+body.is-locked{
+  overflow: hidden;
+  position: fixed;
+  width: 100%;
+  height: 100%;
 }
 
 /* ロックモード中はリンクの見た目操作（カーソル・ホバー）を抑制 */
@@ -259,11 +269,17 @@ body.is-locked button:not(.logo-hit){
   pointer-events: none;
 }
 
-/* ロゴだけはロック中も常にクリック可能にする（解除トリガー） */
+/* ロゴだけはロック中も常にクリック可能にする（解除トリガー）
+   header自体のz-indexがcanvasより低いと、headerの子要素にどれだけ
+   高いz-indexを設定してもcanvasの後ろに埋もれてしまうため、
+   ロック中はheader自体を最前面に引き上げる */
+body.is-locked header{
+  z-index: 10000;
+}
+
 body.is-locked .logo{
   pointer-events: auto;
   position: relative;
-  z-index: 10000;
 }
 
 .lock-indicator{
@@ -916,6 +932,26 @@ footer{
             <div class="work-link">COMING SOON</div>
           </div>
 
+          <a class="work-card" href="https://unfold20230525-netizen.github.io/demo-cofe/" target="_blank" rel="noopener">
+            <div class="work-thumb is-placeholder">SCREENSHOT</div>
+            <div class="work-tags"><span class="work-tag">WEB</span></div>
+            <div class="work-title">カフェテリア</div>
+            <div class="work-desc">
+              架空のカフェテリアのホームページです。ご参考にご一瞥ください。
+            </div>
+            <div class="work-link">VIEW SITE →</div>
+          </a>
+
+          <a class="work-card" href="https://luxury-dango-a73fd1.netlify.app/" target="_blank" rel="noopener">
+            <div class="work-thumb is-placeholder">SCREENSHOT</div>
+            <div class="work-tags"><span class="work-tag">WEB</span></div>
+            <div class="work-title">UNFOLDホームページ</div>
+            <div class="work-desc">
+              UNFOLDの公式ホームページ。中古販売や人材育成など幅広く事業を展開。お問合せはSNSまたはお問合せフォームにて承ります。
+            </div>
+            <div class="work-link">VIEW SITE →</div>
+          </a>
+
         </div>
       </div>
     </div>
@@ -1311,6 +1347,7 @@ codeBgEl.textContent = codeSnippet + '\n' + codeSnippet + '\n' + codeSnippet;
   var canDraw = false; // HOLD_MS経過後にtrueになる
 
   canvas.addEventListener('pointerdown', function(e){
+    e.preventDefault();
     var x = e.clientX, y = e.clientY;
     canDraw = false;
 
@@ -1322,7 +1359,10 @@ codeBgEl.textContent = codeSnippet + '\n' + codeSnippet + '\n' + codeSnippet;
   });
 
   canvas.addEventListener('pointermove', function(e){
-    if (canDraw) moveDraw(e.clientX, e.clientY);
+    if (canDraw){
+      e.preventDefault();
+      moveDraw(e.clientX, e.clientY);
+    }
   });
 
   function cancelHold(){
@@ -1332,19 +1372,26 @@ codeBgEl.textContent = codeSnippet + '\n' + codeSnippet + '\n' + codeSnippet;
   }
   canvas.addEventListener('pointerup', cancelHold);
   canvas.addEventListener('pointerleave', cancelHold);
+  canvas.addEventListener('pointercancel', cancelHold);
 
   window.addEventListener('resize', function(){
     if (document.body.classList.contains('is-locked')) resizeCanvas();
   });
 
+  var savedScrollY = 0;
+
   function enterLockMode(){
     resizeCanvas();
+    savedScrollY = window.scrollY;
+    document.body.style.top = (-savedScrollY) + 'px';
     document.body.classList.add('is-locked');
     indicator.classList.add('is-visible');
   }
 
   function exitLockMode(){
     document.body.classList.remove('is-locked');
+    document.body.style.top = '';
+    window.scrollTo(0, savedScrollY);
     indicator.classList.remove('is-visible');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     drawing = false;
